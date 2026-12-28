@@ -7,7 +7,8 @@ requires-python = ">=3.12"
 license = "MIT"
 license-files = ["LICENSE"]
 dependencies = [
-    "Django>=6.1",
+    "Django>=6.1.4",
+    "sqlparse>=0.6.1",
     "dj-database-url>=3.1.2",
     "django-cors-headers>=4.9.0",
     "django-debug-toolbar>=8.0.0",
