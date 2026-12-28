@@ -1,0 +1,17 @@
+{
+  "healthchecks": {
+    "web": [
+      {
+        "type": "startup",
+        "name": "homepage",
+        "description": "Verify that the person search homepage renders",
+        "path": "/",
+        "port": 8000,
+        "content": "Find people",
+        "attempts": 3,
+        "timeout": 5,
+        "wait": 5
+      }
+    ]
+  }
+}
