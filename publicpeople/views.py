@@ -51,29 +51,47 @@ class PersonView(TemplateView):
         person = get_object_or_404(Person, pk=kwargs['person_id'])
         memberships = person.memberships.order_by('end_date')
 
-        news_offset = int(self.request.GET.get('offset', '0'))
+        before = self.request.GET.get('before') or None
+        days = self.request.GET.get('days')
         search_query = get_search_query(person)
-        results = NewsSearch.search(search_query, offset=news_offset)
-        is_first_page = results["prev_offset"] is None
-        is_last_page = results["next_offset"] is None
+        results = NewsSearch.search(search_query, before=before, days=days)
+        is_first_page = before is None
+        is_last_page = results["next_before"] is None
         date_groups = get_timeline(results["items"], memberships, is_first_page, is_last_page)
 
         context['person'] = person
         context['pa_url'] = person.pa_url()
         context['date_groups'] = date_groups
         context['name_query'] = search_query
-        context['next_url'] = pagination_url(self.request, results['next_offset'])
-        context['prev_url'] = pagination_url(self.request, results['prev_offset'])
-        context['page_number'] = results['page_number']
-        context['total_pages'] = results['total_pages']
+        context['news_error'] = results['error']
+        context['next_url'] = (
+            pagination_url(self.request, results['next_before'], results['next_days'])
+            if results['next_before'] else None
+        )
+        # A date cursor has no compact previous-page pointer; offer the newest window.
+        context['prev_url'] = (
+            pagination_url(self.request, None, results['days'])
+            if before else None
+        )
         return context
 
+    def render_to_response(self, context, **response_kwargs):
+        response = super().render_to_response(context, **response_kwargs)
+        if context.get('news_error'):
+            # Do not let cache_page store a temporary news outage for 24 hours.
+            response['Cache-Control'] = 'private, no-cache'
+        return response
 
-def pagination_url(request, offset):
-    if offset is None:
-        return None
+
+def pagination_url(request, before, days):
     params = request.GET.copy()
-    params['offset'] = offset
+    params.pop('offset', None)
+    params.pop('limit', None)
+    params['days'] = days
+    if before is None:
+        params.pop('before', None)
+    else:
+        params['before'] = before
     querystring = params.urlencode()
     return "{}?{}".format(request.path, querystring)
 

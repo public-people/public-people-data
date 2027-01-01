@@ -32,6 +32,12 @@
     {% endif %}
   </div>
 
+  {% if news_error %}
+  <div class="alert alert-warning" role="alert">
+    News is temporarily unavailable. Please try again later.
+  </div>
+  {% endif %}
+
   {% include 'snippets/pager.html' %}
 
 
