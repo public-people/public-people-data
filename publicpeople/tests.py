@@ -26,14 +26,23 @@ TEST_PIPELINE = {
     'PIPELINE_COLLECTOR_ENABLED': False,
 }
 
+TEST_CACHES = {
+    'default': {
+        'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
+        'LOCATION': 'publicpeople-tests',
+    }
+}
+
 
 @override_settings(
     STORAGES=TEST_STORAGES,
     PIPELINE=TEST_PIPELINE,
     STATIC_ROOT=TEST_STATIC_ROOT,
+    CACHES=TEST_CACHES,
 )
 class PublicPeopleTests(TestCase):
     def setUp(self):
+        cache.clear()
         self.person = Person.objects.create(name='Test Person')
         self.organization = Organization.objects.create(name='Test Organization')
         self.post = Post.objects.create(
@@ -47,6 +56,9 @@ class PublicPeopleTests(TestCase):
             role='Member',
             start_date='2020-01-01',
         )
+
+    def tearDown(self):
+        cache.clear()
 
     def test_home_page(self):
         response = self.client.get('/', {'q': 'Test Person'})
